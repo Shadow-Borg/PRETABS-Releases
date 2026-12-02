@@ -1,0 +1,66 @@
+name: Publish download manifest
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-download-manifest
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+
+      - name: Test manifest validation
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Read and validate the newest published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Publication can precede installer upload. Re-read all release pages
+          # for up to 100 seconds; never substitute an older installer.
+          ready=0
+          for attempt in 1 2 3 4 5 6; do
+            if gh api --paginate --slurp \
+              -H 'Accept: application/vnd.github+json' \
+              "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json" \
+              && python3 scripts/publish_manifest.py \
+                --repository "$GITHUB_REPOSITORY" \
+                --input "$RUNNER_TEMP/releases.json"; then
+              ready=1
+              break
+            fi
+            if [ "$attempt" -lt 6 ]; then sleep 20; fi
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo 'No manifest published. Finish the installer upload, then run this workflow manually.' >&2
+            exit 1
+          fi
+
+      - name: Commit only the public download manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- latest-download.json
+          if git diff --cached --quiet; then
+            echo 'Download manifest is already current.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update public download manifest'
+          git push origin HEAD:main

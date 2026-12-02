@@ -1,0 +1,17 @@
+[
+  {
+    "tag_name": "pretabs-v0.10.16",
+    "published_at": "2026-12-02T15:31:41Z",
+    "prerelease": true,
+    "draft": false,
+    "assets": [
+      {
+        "name": "PRETABS-Essential-Licensed-0.10.16-Setup.exe",
+        "size": 61571561,
+        "state": "uploaded",
+        "browser_download_url": "https://github.com/Shadow-Borg/PRETABS-Releases/releases/download/pretabs-v0.10.16/PRETABS-Essential-Licensed-0.10.16-Setup.exe",
+        "digest": "sha256:6690e5160842fe78bbe67062a4a112ab074c56713717a5f70ae3db94c91e2055"
+      }
+    ]
+  }
+]
